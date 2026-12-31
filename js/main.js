@@ -19,18 +19,10 @@ document.addEventListener('DOMContentLoaded', initThemeToggle);
 
 // ─── CURSOR ───────────────────────────────────────────────
 const cursor = document.getElementById('cursor');
-const cursorPos = { x: -100, y: -100, tx: -100, ty: -100 };
-document.addEventListener('mousemove', e => {
-  cursorPos.tx = e.clientX;
-  cursorPos.ty = e.clientY;
-});
-(function followCursor() {
-  // interpolação suave: o cursor "persegue" o mouse
-  cursorPos.x += (cursorPos.tx - cursorPos.x) * 0.22;
-  cursorPos.y += (cursorPos.ty - cursorPos.y) * 0.22;
-  cursor.style.transform = `translate3d(${cursorPos.x}px, ${cursorPos.y}px, 0)`;
-  requestAnimationFrame(followCursor);
-})();
+document.addEventListener('pointermove', e => {
+  // segue o mouse direto: com atraso o site parecia pesado
+  cursor.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+}, { passive: true });
 document.querySelectorAll('a, button, .service-card').forEach(el => {
   el.addEventListener('mouseenter', () => cursor.classList.add('expand'));
   el.addEventListener('mouseleave', () => cursor.classList.remove('expand'));
@@ -44,7 +36,7 @@ document.querySelectorAll('.reel-card').forEach(el => {
 const navbar = document.getElementById('navbar');
 window.addEventListener('scroll', () => {
   navbar.classList.toggle('scrolled', window.scrollY > 60);
-});
+}, { passive: true });
 
 // ─── MOBILE MENU ─────────────────────────────────────────
 function openMobileMenu() {
@@ -116,7 +108,7 @@ document.querySelectorAll('.reel-card').forEach(card => {
 
   // click to toggle play/pause (both mobile and desktop)
   card.addEventListener('click', (e) => {
-    if (e.target.closest('.reel-sound')) return; // handled separately
+    if (e.target.closest('.reel-sound, .reel-ig-link')) return; // handled separately
     if (card.classList.contains('playing')) {
       pauseReel(card);
     } else {
@@ -186,56 +178,6 @@ function toggleIA() {
     content.classList.add('ia-open');
     btn.setAttribute('aria-expanded', 'true');
     content.setAttribute('aria-hidden', 'false');
-
-    // registra os cards da IA no engine de autoplay (uma só vez por card)
-    content.querySelectorAll('.reel-card:not([data-registered])').forEach(card => {
-      card.setAttribute('data-registered', '1');
-
-      // fallback: esconde se vídeo OK, mostra se erro
-      const video = card.querySelector('.reel-video');
-      const fallback = card.querySelector('.reel-ig-fallback');
-      if (video && fallback) {
-        fallback.style.display = 'none';
-        video.addEventListener('error', () => { fallback.style.display = 'flex'; });
-        video.addEventListener('loadeddata', () => { fallback.style.display = 'none'; });
-      }
-
-      card.addEventListener('mouseenter', () => {
-        if (!isMobile()) playReel(card);
-        cursor.classList.add('expand');
-        cursor.classList.add('play-cursor');
-      });
-      card.addEventListener('mouseleave', () => {
-        if (!isMobile()) pauseReel(card);
-        cursor.classList.remove('expand');
-        cursor.classList.remove('play-cursor');
-      });
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('.reel-sound') || e.target.closest('.reel-ig-link')) return;
-        card.classList.contains('playing') ? pauseReel(card) : playReel(card);
-      });
-
-      const soundBtn = card.querySelector('.reel-sound');
-      if (soundBtn) {
-        soundBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const video = card.querySelector('.reel-video');
-          if (!video) return;
-          video.muted = !video.muted;
-          soundBtn.innerHTML = video.muted ? iconMuted() : iconSound();
-        });
-      }
-
-      if (isMobile()) {
-        const obs = new IntersectionObserver((entries) => {
-          entries.forEach(entry => {
-            if (entry.isIntersecting && entry.intersectionRatio >= 0.6) playReel(card);
-            else pauseReel(card);
-          });
-        }, { threshold: [0, 0.6] });
-        obs.observe(card);
-      }
-    });
 
     setTimeout(() => content.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 80);
   }

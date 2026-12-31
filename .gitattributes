@@ -1,2 +1,4 @@
 *.webm filter=lfs diff=lfs merge=lfs -text
 *.mp4 filter=lfs diff=lfs merge=lfs -text
+# vídeos leves do site: vão direto no git, a Vercel não baixa arquivos do LFS
+videos/leve/*.mp4 -filter -diff -merge -text
